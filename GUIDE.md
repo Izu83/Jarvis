@@ -207,13 +207,13 @@ Bulgarian words ("направи", "изтрий", "новини", "екрана
 
 | The job | Order |
 |---|---|
-| Doing things on the PC, many steps | Claude, Gemini, NVIDIA, Groq, free models, DeepSeek, local, ChatGPT |
-| Code | Claude, NVIDIA, DeepSeek, ChatGPT, Gemini, Groq, free models |
+| Doing things on the PC, many steps | Claude, Gemini, Nemotron, NVIDIA, Groq, free models, DeepSeek, local, ChatGPT |
+| Code | Claude, Nemotron, NVIDIA, DeepSeek, ChatGPT, Gemini, Groq, free models |
 | The screen, photos you send | Claude, Gemini, ChatGPT |
 | Anything current (news, prices, search) | Gemini, Perplexity, Claude, Grok, ChatGPT, free models |
-| YouTube, long documents | Gemini, Claude, NVIDIA, free models, DeepSeek |
+| YouTube, long documents | Gemini, Claude, Nemotron, NVIDIA, free models, DeepSeek |
 | X / Twitter | Grok, Gemini, Claude |
-| Everyday questions and chat | Gemini, Groq, NVIDIA, free models, Claude, DeepSeek, local, ChatGPT, Grok |
+| Everyday questions and chat | Gemini, Groq, Nemotron, NVIDIA, free models, Claude, DeepSeek, local, ChatGPT, Grok |
 
 **Perplexity** (paid per use, no free tier): a key from https://console.perplexity.ai, added in the app or with
 `run.bat --keys`. It gets current questions after Gemini, through its Agent API (`POST /v1/agent`, effort "fast",
@@ -231,10 +231,17 @@ checked with `GET /models`, nothing charged.
 
 **NVIDIA and Groq** (free, no card): keys from https://build.nvidia.com/settings/api-keys (an NVIDIA account with a
 checked phone number) and https://console.groq.com/keys. Both are ladders like Gemini's: NVIDIA's chat models best
-first (`NVIDIA_PREFER`: Mistral Large 4, Nemotron 3 Ultra, GLM 5, MiniMax M3...; its model list is public), Groq's
+first (`NVIDIA_PREFER`: Mistral Large 4, Kimi K3, GLM 5, MiniMax M3...; its model list is public), Groq's
 (`GROQ_PREFER`: gpt-oss-120b, Qwen 3.8...). A model that refuses tools (400) or was retired (410) rests and the next
 one answers. Groq says what's left in `x-ratelimit-*` headers, kept for the details page; a Groq model out of its
 daily allowance rests until midnight UTC. An NVIDIA key is checked by asking a small model for one word.
+
+**Nemotron** is NVIDIA's own models as an AI of their own (`use_nemotron`), on the same API with the same
+`NVIDIA_API_KEY`: set up NVIDIA and Nemotron is set up too. Its ladder (`NEMOTRON_PREFER`) is Nemotron 3 Ultra, then
+3.5 Super (which also sees pictures), 3.5 Lightning and the tiny 3.5 Bolt. In tests (Dec 2026) they answered in 1 to
+5 s and called Jarvis's tools correctly, where the other big models on NVIDIA's list were often too slow, so the
+router tries Nemotron before NVIDIA. With no Groq key, Nemotron also names new chats (`titles.py`; Ultra thinks
+first, so it gets 200 tokens).
 
 **Gemini 4** (Argon, Carbon, Hydrogen) isn't on Gemini's automatic ladder: pick it on Gemini's details page or set
 `gemini_model`. It takes 20 to 40 s an answer whatever its thinking level, so models starting with a name in `SLOW`

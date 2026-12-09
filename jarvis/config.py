@@ -91,6 +91,10 @@ DEFAULTS = {
     "use_groq": True,
     "groq_model": "",
     "groq_price": [0, 0],
+    # Nemotron: NVIDIA's own models, with the same NVIDIA key ("" = Ultra first, then the faster ones)
+    "use_nemotron": True,
+    "nemotron_model": "",
+    "nemotron_price": [0, 0],
     "deepseek_model": "deepseek-flash",
     "deepseek_price": [0.3, 1.2],
     "paid_budget": 5.0,

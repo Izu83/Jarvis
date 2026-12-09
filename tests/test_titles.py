@@ -27,7 +27,7 @@ def test_asks_a_free_model_and_cleans_its_answer(monkeypatch):
 
     monkeypatch.setattr("jarvis.cloud.quick", quick)
     assert titles.title_for("so now i have ChatGPT Go", "Go includes Codex, with limits.") == "ChatGPT Go and Codex"
-    assert seen["providers"] == ("groq",) and "so now i have ChatGPT Go" in seen["prompt"]
+    assert seen["providers"] == ("groq", "nemotron") and "so now i have ChatGPT Go" in seen["prompt"]
 
 
 def test_no_model_no_name(monkeypatch):

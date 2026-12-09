@@ -27,8 +27,22 @@ def test_nvidias_ladder_is_its_best_chat_models_in_order(monkeypatch):
     ids = ["nvidia/nemotron-3-embed-1b", "google/gemma-4-31b-it", "z-ai/glm-5.3-flash", "nvidia/nvclip",
            "mistralai/mistral-large-4-1t-a52b", "nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-content-safety"]
     monkeypatch.setattr(cloud.requests, "get", lambda url, headers=None, timeout=None: _Resp(200, {"data": [{"id": i} for i in ids]}))
-    assert cloud.ladder("nvidia", "key") == ["mistralai/mistral-large-4-1t-a52b", "nvidia/nemotron-3-ultra-550b-a55b",
-                                             "z-ai/glm-5.3-flash", "google/gemma-4-31b-it"]
+    assert cloud.ladder("nvidia", "key") == ["mistralai/mistral-large-4-1t-a52b", "z-ai/glm-5.3-flash",
+                                             "google/gemma-4-31b-it"]   # Nemotron is an AI of its own
+
+
+def test_nemotrons_ladder_is_nvidias_own_chat_models_best_first(monkeypatch):
+    ids = ["nvidia/nemotron-3.5-bolt-e4b", "nvidia/nemotron-3.5-embed-8b", "mistralai/mistral-large-4-1t-a52b",
+           "nvidia/nemotron-3.5-super-vl-120b-a12b", "nvidia/nemotron-3-ultra-550b-a55b",
+           "nvidia/nemotron-3.5-content-safety", "nvidia/nemotron-3.5-lightning-30b-a3b"]
+    monkeypatch.setattr(cloud.requests, "get", lambda url, headers=None, timeout=None: _Resp(200, {"data": [{"id": i} for i in ids]}))
+    assert cloud.ladder("nemotron", "key") == ["nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b",
+                                               "nvidia/nemotron-3.5-lightning-30b-a3b", "nvidia/nemotron-3.5-bolt-e4b"]
+
+
+def test_nemotron_uses_the_nvidia_key(monkeypatch):
+    monkeypatch.setattr(cloud, "secret", lambda name: "nvapi-x" if name == "NVIDIA_API_KEY" else "")
+    assert cloud.has_key("nemotron") and cloud.has_key("nvidia") and not cloud.has_key("groq")
 
 
 def test_groqs_ladder_needs_the_key_and_skips_speech_models(monkeypatch):

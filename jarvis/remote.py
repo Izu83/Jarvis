@@ -85,7 +85,7 @@ def pairing_link() -> str:
 # the model picker's ticks (Settings and the model menu) and what the log calls them
 MODEL_TICKS = {"use_claude": "Claude", "use_gemini": "Gemini", "use_openrouter": "The free models",
                "use_chatgpt": "ChatGPT", "use_grok": "Grok", "use_perplexity": "Perplexity",
-               "use_deepseek": "DeepSeek", "use_nvidia": "NVIDIA", "use_groq": "Groq",
+               "use_deepseek": "DeepSeek", "use_nvidia": "NVIDIA", "use_groq": "Groq", "use_nemotron": "Nemotron",
                "use_hermes": "Hermes", "use_qwen": "Qwen3"}
 
 
@@ -320,6 +320,7 @@ class PhoneChannel:
                 "use_deepseek": bool(settings.get("use_deepseek")), "deepseek_key": cloud.has_key("deepseek"),
                 "use_nvidia": bool(settings.get("use_nvidia", True)), "nvidia_key": cloud.has_key("nvidia"),
                 "use_groq": bool(settings.get("use_groq", True)), "groq_key": cloud.has_key("groq"),
+                "use_nemotron": bool(settings.get("use_nemotron", True)), "nemotron_key": cloud.has_key("nemotron"),
                 "gemini_model": settings.get("gemini_model") or "",
                 "spend": round(usage.month_spend(), 2), "budget": float(settings.get("paid_budget", 5.0))}
 
@@ -867,7 +868,7 @@ class PhoneChannel:
             elif key in MODEL_TICKS:   # the model picker's ticks
                 set_setting(key, value)
                 log.info("%s turned %s.", MODEL_TICKS[key], "on" if value else "off")
-            elif isinstance(key, str) and key.endswith("_model") and key[:-6] in ("gemini", "openrouter", "nvidia", "groq"):
+            elif isinstance(key, str) and key.endswith("_model") and key[:-6] in ("gemini", "openrouter", "nvidia", "groq", "nemotron"):
                 from . import cloud   # a model picked on an AI's details page ("" = Jarvis picks)
                 pick = data.get("value") if isinstance(data.get("value"), str) else None
                 if pick is not None and (pick == "" or pick in cloud.choices(key[:-6])):

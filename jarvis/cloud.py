@@ -43,15 +43,19 @@ PROVIDERS = {
     # anywhere) and Groq (the fastest; per model 30 a minute, 1,000 and 200,000 tokens a day).
     "nvidia": ("NVIDIA_API_KEY", "https://integrate.api.nvidia.com/v1", "nvidia_model",
                "mistralai/mistral-large-4-1t-a52b", "nvidia_price"),
+    # Nemotron: NVIDIA's own models, on the same free API with the same key, as an AI of its own. They answer in 1 to
+    # 5 s and use Jarvis's tools well (Dec 2026), where the other big models on NVIDIA's list were often too slow.
+    "nemotron": ("NVIDIA_API_KEY", "https://integrate.api.nvidia.com/v1", "nemotron_model",
+                 "nvidia/nemotron-3-ultra-550b-a55b", "nemotron_price"),
     "groq": ("GROQ_API_KEY", "https://api.groq.com/openai/v1", "groq_model", "openai/gpt-oss-120b", "groq_price"),
 }
 NAMES = {"gemini": "Gemini", "openrouter": "Free models", "chatgpt": "ChatGPT", "grok": "Grok", "perplexity": "Perplexity",
-         "deepseek": "DeepSeek", "nvidia": "NVIDIA", "groq": "Groq"}
-FREE = {"gemini", "openrouter", "nvidia", "groq"}   # no budget to watch
-LADDERS = {"gemini", "openrouter", "nvidia", "groq"}   # many models, tried in turn (see below)
+         "deepseek": "DeepSeek", "nvidia": "NVIDIA", "groq": "Groq", "nemotron": "Nemotron"}
+FREE = {"gemini", "openrouter", "nvidia", "groq", "nemotron"}   # no budget to watch
+LADDERS = {"gemini", "openrouter", "nvidia", "groq", "nemotron"}   # many models, tried in turn (see below)
 # Free providers that answer "bad request" for a model that can't use tools (or 410 for one they retired): the next
 # model down takes over instead of the whole provider failing.
-SOFT_FAIL = {"openrouter", "nvidia", "groq"}
+SOFT_FAIL = {"openrouter", "nvidia", "groq", "nemotron"}
 SEARCH_API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 # How long a model gets before the next one down (or the next brain) takes over. Gemini's newest models sometimes
 # just hang when Google is busy; waiting the old 180 s for each made "yo Jr" take three minutes.
@@ -108,13 +112,15 @@ def has_key(provider: str) -> bool:
 KEY_PAGES = {"gemini": "https://aistudio.google.com/apikey", "openrouter": "https://openrouter.ai/keys",
              "chatgpt": "https://platform.openai.com/api-keys", "grok": "https://console.x.ai",
              "perplexity": "https://console.perplexity.ai", "deepseek": "https://platform.deepseek.com/api_keys",
-             "nvidia": "https://build.nvidia.com/settings/api-keys", "groq": "https://console.groq.com/keys"}
+             "nvidia": "https://build.nvidia.com/settings/api-keys", "groq": "https://console.groq.com/keys",
+             "nemotron": "https://build.nvidia.com/settings/api-keys"}
 
 
 # What to do when a provider turns a key down (on top of what it said)
 KEY_HINTS = {"nvidia": "Use a key from build.nvidia.com (Generate API Key there, not an NGC key from ngc.nvidia.com), "
                        "after the phone check on your NVIDIA account is done.",
              "groq": "Copy the whole key from console.groq.com/keys (it starts with gsk_)."}
+KEY_HINTS["nemotron"] = KEY_HINTS["nvidia"]   # the same key
 
 
 def key_check(provider: str, key: str) -> tuple[bool | None, str]:
@@ -128,11 +134,11 @@ def key_check(provider: str, key: str) -> tuple[bool | None, str]:
             # No read-only call checks a Perplexity key, so send an empty question: a wrong key gets 401 before
             # anything else; a good one gets "bad request" (400), and nothing is answered or charged.
             r = requests.post(f"{base}/agent", json={}, headers=headers, timeout=15)
-        elif provider == "nvidia":
+        elif provider in ("nvidia", "nemotron"):
             # NVIDIA's model list is public and an empty request is refused before the key is looked at, so ask a
             # small model for one word (free). A wrong key is refused at once (403), however busy the model is.
             r = requests.post(f"{base}/chat/completions", headers=headers, timeout=30,
-                              json={"model": "google/gemma-4-31b-it", "max_tokens": 1,
+                              json={"model": "nvidia/nemotron-3.5-bolt-e4b", "max_tokens": 1,
                                     "messages": [{"role": "user", "content": "hi"}]})
         else:
             r = requests.get(check, headers=headers, timeout=15)
@@ -148,7 +154,7 @@ def key_check(provider: str, key: str) -> tuple[bool | None, str]:
         return False, f"{r.status_code}{': ' + said if said else ''}"
     if r.status_code >= 500 or r.status_code == 429:
         return None, f"error {r.status_code}"
-    if provider in ("perplexity", "nvidia"):
+    if provider in ("perplexity", "nvidia", "nemotron"):
         return True, ""   # anything but "not allowed" means the key got through
     return (True, "") if r.ok else (False, f"error {r.status_code}")
 
@@ -210,8 +216,11 @@ OPENROUTER_PREFER = ("nemotron-3-ultra", "inkling:", "nemotron-3.5-super", "gemm
 OPENROUTER_SKIP = ("content-safety", "guard", "lfm-", "-code", "embed", "omni", "-vl", "vision", "audio", "image")
 # NVIDIA's and Groq's chat models, best first; their lists also hold embedding, safety, speech and video models, so
 # only these go on the ladder (newer versions match too: "glm-5." is any GLM 5).
-NVIDIA_PREFER = ("mistral-large-4", "nemotron-3-ultra", "glm-5.", "minimax-m3", "step-5", "nemotron-3.5-super",
-                 "gemma-4-31b", "gpt-oss-120b", "gpt-oss-20b")
+# Nemotron is an AI of its own now (below), so NVIDIA's ladder is everyone else's models on that list.
+NVIDIA_PREFER = ("mistral-large-4", "kimi-k3", "glm-5.", "minimax-m3", "step-5", "gemma-4-31b", "gpt-oss-120b",
+                 "gpt-oss-20b")
+# NVIDIA's own: Ultra is the strongest; Super (also sees pictures) and Lightning are faster; Bolt is tiny and quickest.
+NEMOTRON_PREFER = ("nemotron-3-ultra", "nemotron-3.5-super", "nemotron-3.5-lightning", "nemotron-3.5-bolt")
 GROQ_PREFER = ("gpt-oss-120b", "qwen3.8", "kimi-k2", "llama-4-maverick", "qwen3", "gpt-oss-20b", "llama-3.3-70b")
 GEMINI_EXTRA = re.compile(r"gemini-4-[a-z]+")   # Gemini 4 (Argon, Carbon, Hydrogen): offered to pick, not on the ladder
 _choices: dict[str, list[str]] = {}   # provider -> every model you can pick for it (the ladder and the extra ones)
@@ -234,11 +243,11 @@ def _fetch_models(provider: str, key: str) -> list[str]:
         flash = [name for _, name in sorted(found, reverse=True)]
         _choices["gemini"] = flash + sorted(i for i in ids if GEMINI_EXTRA.fullmatch(i))
         return flash
-    if provider in ("nvidia", "groq"):
+    if provider in ("nvidia", "groq", "nemotron"):
         headers = {"Authorization": f"Bearer {key}"} if provider == "groq" else {}   # NVIDIA's list is public
         r = requests.get(f"{PROVIDERS[provider][1]}/models", headers=headers, timeout=20)
         ids = [m.get("id", "") for m in r.json().get("data", []) if m.get("active", True)]
-        return _preferred(ids, NVIDIA_PREFER if provider == "nvidia" else GROQ_PREFER)
+        return _preferred(ids, {"nvidia": NVIDIA_PREFER, "groq": GROQ_PREFER, "nemotron": NEMOTRON_PREFER}[provider])
     r = requests.get(f"{PROVIDERS['openrouter'][1]}/models", timeout=20)
     for m in r.json().get("data", []):
         if m.get("name"):
@@ -360,6 +369,8 @@ LIMITS = {
     "nvidia": "Free. About 40 requests a minute for each model. NVIDIA can retire a model without warning; the next "
               "one down takes over.",
     "groq": "Free. For each model: 30 requests a minute, 1,000 a day and 200,000 tokens a day.",
+    "nemotron": "Free, with your NVIDIA key. About 40 requests a minute for each model. If NVIDIA retires one, the "
+                "next one down takes over.",
     "chatgpt": "Paid per use, within your monthly budget (all the paid ones together).",
     "grok": "Paid per use, within your monthly budget (all the paid ones together).",
     "perplexity": "Paid per use (it says what each answer cost), within your monthly budget.",

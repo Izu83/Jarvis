@@ -1690,9 +1690,14 @@ const $ = id => document.getElementById(id);
 const desktop = location.hostname === "127.0.0.1" && location.port === "8788";
 if (desktop) document.documentElement.classList.add("desktop");
 const enc = new TextEncoder(), dec = new TextDecoder();
-const VERSION = "2026-11-26.3";   // bump together with version.json
+const VERSION = "2026-12-09.1";   // bump together with version.json
 // Release history — newest first. Lives here in the shared page, so it reads the same on your computer and your phone.
 const RELEASES = [
+  { v: "2JNIv3", when: "Dec 9, 2026", title: "Nemotron", notes: [
+    "Nemotron, NVIDIA's own AI, is a model of its own now, in the model menu and in Settings › AI Models. It uses your NVIDIA key, so there's nothing new to set up: it's on already. It answers in a second or two and uses Jarvis's tools well, so it now takes everyday questions, and it backs up Claude for tasks and code.",
+    "It tries Nemotron 3 Ultra first, then the faster 3.5 Super, Lightning and Bolt when one is busy. Pick one yourself on its page in Settings › AI Models.",
+    "New chats get a short name from Nemotron after the first answer, in English or Bulgarian, even without a Groq key.",
+  ] },
   { v: "2JNIv2", when: "Nov 26, 2026", title: "Delete many chats at once", notes: [
     "Select in the chat list (the tick button next to New Group): tick the chats you want gone, or Select All, then Delete. Long-press or right-click a chat › Select Chats… starts with that one ticked. Search first to select only the chats that match.",
   ] },
@@ -2778,6 +2783,7 @@ const Models = {
     { key: "use_claude", name: "Claude", group: "Your plan", logo: "claude", tint: "#d97757" },
     { key: "use_gemini", name: "Gemini", group: "Free", logo: "googlegemini", tint: "#3186ff" },
     { key: "use_groq", name: "Groq", group: "Free", logo: "groq", tint: "#f55036" },
+    { key: "use_nemotron", name: "Nemotron", group: "Free", logo: "nvidia", tint: "#76b900" },
     { key: "use_nvidia", name: "NVIDIA", group: "Free", logo: "nvidia", tint: "#76b900" },
     { key: "use_openrouter", name: "Free models", group: "Free", logo: "openrouter", tint: "#6467f2" },
     { key: "use_deepseek", name: "DeepSeek", group: "Pay per use", logo: "deepseek", tint: "#4d6bfe" },
@@ -2801,6 +2807,7 @@ const Models = {
     if (m.key === "use_deepseek") return !!x.deepseek_key;
     if (m.key === "use_nvidia") return !!x.nvidia_key;
     if (m.key === "use_groq") return !!x.groq_key;
+    if (m.key === "use_nemotron") return !!x.nemotron_key;
     if (m.model) return s.brain === "hermes";
     return true;
   },
@@ -2821,6 +2828,7 @@ const Models = {
     if (m.key === "use_gemini") return "Google Search: anything current, YouTube.";
     if (m.key === "use_groq") return "The fastest. Quick questions and chat.";
     if (m.key === "use_nvidia") return "The biggest free models. Code, harder jobs.";
+    if (m.key === "use_nemotron") return "NVIDIA's own. Fast; tasks, code and chat.";
     if (m.key === "use_openrouter") return x.openrouter_now ? `Now: ${esc(x.openrouter_now)}.` : "OpenRouter's best free model.";
     if (m.key === "use_deepseek") return "Very cheap. Code, and backup.";
     if (m.key === "use_chatgpt") return "When the others can't answer.";
@@ -2835,8 +2843,8 @@ const Models = {
     const on = this.on().map(m => m.key);
     const has = k => on.includes(k);
     if (!on.length) return "";
-    const plans = ["use_claude", "use_gemini", "use_groq", "use_nvidia", "use_openrouter"].filter(has);   // the ones that cost nothing extra
-    const NAMES = { use_gemini: "Gemini", use_groq: "Groq", use_nvidia: "NVIDIA", use_openrouter: "the free models" };
+    const plans = ["use_claude", "use_gemini", "use_groq", "use_nemotron", "use_nvidia", "use_openrouter"].filter(has);   // the ones that cost nothing extra
+    const NAMES = { use_gemini: "Gemini", use_groq: "Groq", use_nemotron: "Nemotron", use_nvidia: "NVIDIA", use_openrouter: "the free models" };
     const free = plans.filter(k => k !== "use_claude").map(k => NAMES[k]);
     const list = a => a.length < 2 ? a[0] : a.slice(0, -1).join(", ") + " and " + a.at(-1);
     if (has("use_claude") && free.length) return `For each message Jarvis picks the best and cheapest: ${list(free)} for everyday questions${has("use_gemini") ? " (Gemini for anything current)" : ""}, Claude for doing things on your PC and code. If one can't, the next one tries.`;
@@ -2850,7 +2858,7 @@ const Models = {
     const m = d.models || {};
     this.s = { use_claude: !!d.use_claude, use_hermes: !!d.use_hermes, use_qwen: !!d.use_qwen, use_gemini: !!m.use_gemini,
                use_openrouter: !!m.use_openrouter,
-               use_chatgpt: !!m.use_chatgpt, use_grok: !!m.use_grok, use_perplexity: !!m.use_perplexity, use_deepseek: !!m.use_deepseek, use_nvidia: !!m.use_nvidia, use_groq: !!m.use_groq, models: m, brain: d.brain,
+               use_chatgpt: !!m.use_chatgpt, use_grok: !!m.use_grok, use_perplexity: !!m.use_perplexity, use_deepseek: !!m.use_deepseek, use_nvidia: !!m.use_nvidia, use_groq: !!m.use_groq, use_nemotron: !!m.use_nemotron, models: m, brain: d.brain,
                local_first: !!d.local_first, model_id: d.model_id || "", local: d.local || [] };
     this.paint();
   },
@@ -2951,6 +2959,8 @@ const KEYS = [
     how: "Free, no card. Make an account, tap <b>Create API Key</b>, copy it. Jarvis only uses its free models." },
   { p: "nvidia", key: "use_nvidia", name: "NVIDIA", logo: "nvidia", tint: "#76b900", free: true, url: "https://build.nvidia.com/settings/api-keys",
     how: "Free, no card. Sign in or make an NVIDIA account (it asks to check your phone number), tap <b>Generate API Key</b>, copy it." },
+  { p: "nemotron", key: "use_nemotron", name: "Nemotron (NVIDIA)", logo: "nvidia", tint: "#76b900", free: true, url: "https://build.nvidia.com/settings/api-keys",
+    how: "Free, no card, and the <b>same key as NVIDIA</b>: if NVIDIA is set up, so is Nemotron. Otherwise sign in at NVIDIA (it asks to check your phone number), tap <b>Generate API Key</b>, copy it." },
   { p: "groq", key: "use_groq", name: "Groq", logo: "groq", tint: "#f55036", free: true, url: "https://console.groq.com/keys",
     how: "Free, no card. Sign in, tap <b>Create API Key</b>, copy it." },
   { p: "chatgpt", key: "use_chatgpt", name: "ChatGPT", logo: "openai", url: "https://platform.openai.com/api-keys",
