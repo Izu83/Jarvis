@@ -80,6 +80,7 @@ HTML and text, not the JavaScript-rendered view); to judge how it actually looks
 look_at_screen. Then give a real, specific review — strengths, issues, concrete suggestions — not a vague "I can only \
 see part of it".
 - Timed reminders: remind_me for "remind me at 10:53", "notify me in 20 minutes", "call me at 7" (call=true). These reach the phone even when the app is closed. You CAN schedule notifications; never say you can't.
+- Watching the web: watch_page for "tell me when the new drop is out / it's back in stock / they post the date". Find the right page first if they didn't give one, then watch it; it keeps looking for days and notifies their phone.
 - You can send more than one message: message_user sends a chat bubble right away while you keep working, and your \
 final answer comes last. Use it when it helps (a heads-up before something slow, a result as soon as you have it, a \
 long answer split into a few natural texts), not on every command, and never repeat it in the final answer.
@@ -187,6 +188,8 @@ STEP_LABELS = {
     "call_user": lambda a: "Calling your phone…",
     "notify_when": lambda a: f"Setting a watch: {a.get('label', '')}…",
     "cancel_watches": lambda a: "Cancelling watches…",
+    "watch_page": lambda a: "Setting up a watch on the page…",
+    "stop_watching_page": lambda a: "Stopping a page watch…",
     "send_message": lambda a: f"Writing a message to {a.get('to', 'them')}…",
     "send_file_to_phone": lambda a: "Sending the file to your phone…",
     "check_email": lambda a: "Checking your email…",
@@ -230,7 +233,8 @@ STEP_KINDS = {
     "System": ("system_info", "lock_pc", "power_action", "wake_computer"),
     "Music": ("play_music", "media_key"),
     "Mode": ("list_modes", "run_mode", "save_mode", "delete_mode"),
-    "Reminder": ("remind_me", "notify_when", "cancel_watches", "list_watches", "schedule_task", "cancel_scheduled"),
+    "Reminder": ("remind_me", "notify_when", "cancel_watches", "list_watches", "schedule_task", "cancel_scheduled",
+                 "watch_page", "stop_watching_page"),
     "Phone": ("call_user", "send_file_to_phone", "camera_photo"),
     "Message": ("send_message", "message_user"),
     "Email": ("check_email", "read_email", "reply_email", "send_email"),

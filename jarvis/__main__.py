@@ -129,6 +129,7 @@ def main() -> None:
     parser.add_argument("--no-tray", action="store_true", help="don't show the taskbar tray icon")
     parser.add_argument("--pair", action="store_true", help="show the link/QR code that connects your phone")
     parser.add_argument("--email", action="store_true", help="connect your email account (app password)")
+    parser.add_argument("--hub", action="store_true", help="connect this PC to your always-on hub (a Raspberry Pi)")
     parser.add_argument("--keys", action="store_true", help="API keys: Gemini and the free models (free), ChatGPT and Grok (pay per use)")
     parser.add_argument("--browser", nargs="?", const="", metavar="URL",
                         help="show Jarvis's hidden browser so you can log in to a site for him")
@@ -157,6 +158,10 @@ def main() -> None:
         return
     if args.keys:
         keys_setup()
+        return
+    if args.hub:
+        from . import hubclient
+        hubclient.setup()
         return
     if args.browser is not None:
         from .hidden_browser import login_window
@@ -230,9 +235,23 @@ def main() -> None:
         """A scheduled task (or the good-morning message) runs like a command; its answer arrives as a message."""
         submit(task, reply=lambda answer, thinking="", steps=None: tell_user(answer, chat), chat=chat, via="schedule")
 
-    from . import proactive, watchers
+    from . import hubclient, pagewatch, proactive, watchers
     watchers.set_notifier(notify)
     watchers.load_reminders()
+
+    def page_news(title: str, body: str, url: str = "") -> None:
+        """A page watch found what you're waiting for: a push that opens the page, and a message in the chat."""
+        from . import push
+        ph = _bridge["phone"]
+        if ph:
+            ph.message(f"{title}: {body}" + (f"\n{url}" if url else ""), notify=False)
+        if push.have_subs():
+            push.send_async(title, body, "page", url or "./")
+        elif not (ph and ph.clients):
+            log.warning("Couldn't deliver '%s': no phone has notifications turned on.", title)
+
+    pagewatch.set_notifier(page_news)
+    pagewatch.load()
 
     def _reach_hint() -> str:
         """Warn if a future alert can't reach the phone when the app is closed (no push set up)."""
@@ -247,7 +266,15 @@ def main() -> None:
         if name == "notify_when":
             return watchers.add(args["kind"], args["label"], args.get("name", ""), args.get("path", "")) + _reach_hint()
         if name == "cancel_watches":
-            return watchers.clear()
+            return watchers.clear() + " " + pagewatch.cancel("all") + hubclient.cancel_all()
+        if name == "watch_page":
+            args = {k: args.get(k) for k in ("url", "what", "every_minutes", "once")}
+            on_hub = hubclient.watch_page(args)   # the always-on hub watches it, if you have one
+            return on_hub if on_hub else pagewatch.add(**args) + _reach_hint()
+        if name == "stop_watching_page":
+            which = args.get("which", "all")
+            here, there = pagewatch.cancel(which), hubclient.stop_watching(which)
+            return there if there and here.startswith("I'm not") else here
         if name == "call_user":
             return ring_phone(args.get("message", ""))
         if name == "camera_photo":
@@ -263,11 +290,15 @@ def main() -> None:
             threading.Thread(target=ph.send_screens, args=("scr-" + str(int(time.time())),), daemon=True).start()
             return "I've sent a picture of your screens to your phone."
         if name == "remind_me":
+            on_hub = hubclient.remind(args)   # the hub never sleeps: it fires even when this PC is off
+            if on_hub:
+                return on_hub
             msg = watchers.remind(args.get("message", ""), args.get("at", ""), args.get("in_minutes") or 0,
                                   bool(args.get("call")))
             return msg + (_reach_hint() if not args.get("call") else "")
         if name == "list_watches":
-            return watchers.listing() + "\n" + proactive.listing()
+            return "\n".join(x for x in (watchers.listing(), pagewatch.listing(), hubclient.listing(),
+                                         proactive.listing()) if x)
         if name == "message_user":
             text = (args.get("text") or "").strip()
             ph = _bridge["phone"]
@@ -413,6 +444,7 @@ def main() -> None:
     proactive.set_handlers(run_scheduled, tell_user,
                            lambda: phone and phone.soon("activity", 0.3, phone.send_activity))
     proactive.start()   # scheduled tasks, new-email heads-ups, the morning briefing and evening recap
+    hubclient.start(lambda text: _bridge["phone"] and _bridge["phone"].message(text, notify=False))
     from . import apptime
     apptime.start()     # minutes in each app, for the evening recap
     health.set_sender(lambda text: tell_user(text))   # "Claude's login expired: here's the fix" and the like

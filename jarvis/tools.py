@@ -412,6 +412,34 @@ TOOLS = [
         "input_schema": {"type": "object", "properties": {}},
     },
     {
+        "name": "watch_page",
+        "description": "Keep an eye on a web page and tell the user (phone notification, even when the app is closed) "
+                       "when something they're waiting for appears on it: 'tell me when the new drop is out', "
+                       "'let me know when it's back in stock', 'when they announce the date'. It keeps watching for "
+                       "days (on the always-on hub when there is one), so use it instead of saying you can't. "
+                       "'url' is the page to watch: if they didn't give one, find it first (WebSearch: the shop's "
+                       "launch / new-arrivals / drops page, the product page, the news page). 'what' says what to "
+                       "look for in their words (any language), e.g. 'a new Travis Scott sneaker'; 'anything new' "
+                       "when any change counts. every_minutes: how often to look (default 10, at least 2). "
+                       "once=true stops after the first find.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "url": {"type": "string"},
+                "what": {"type": "string"},
+                "every_minutes": {"type": "number"},
+                "once": {"type": "boolean"},
+            },
+            "required": ["url", "what"],
+        },
+    },
+    {
+        "name": "stop_watching_page",
+        "description": "Stop watching a web page (see watch_page). 'which' is the watch's id from list_watches, a "
+                       "word from its address or what it waits for ('nike'), or 'all'.",
+        "input_schema": {"type": "object", "properties": {"which": {"type": "string"}}, "required": ["which"]},
+    },
+    {
         "name": "gesture_control",
         "description": "Turn the webcam hand-gesture controller (Gesture-App) on or off on the PC. 'start' opens a "
                        "camera window; 'stop' closes it. Use for 'start/stop gesture control'.",
@@ -796,7 +824,7 @@ def run(name: str, args: dict) -> str:
     if name == "send_screens_to_phone":
         return approval.run_tool("screens_photo", {})
     if name in ("notify_when", "cancel_watches", "call_user", "remind_me", "list_watches", "camera_photo",
-                "message_user", "schedule_task", "cancel_scheduled"):
+                "message_user", "schedule_task", "cancel_scheduled", "watch_page", "stop_watching_page"):
         return approval.run_tool(name, args)   # must run in the main Jarvis process, not this short-lived one
     if name == "gesture_control":
         return {"start": gesture.start, "stop": gesture.stop, "toggle": gesture.toggle}[args["action"]]()

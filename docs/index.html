@@ -1690,9 +1690,14 @@ const $ = id => document.getElementById(id);
 const desktop = location.hostname === "127.0.0.1" && location.port === "8788";
 if (desktop) document.documentElement.classList.add("desktop");
 const enc = new TextEncoder(), dec = new TextDecoder();
-const VERSION = "2026-12-09.1";   // bump together with version.json
+const VERSION = "2026-12-09.2";   // bump together with version.json
 // Release history — newest first. Lives here in the shared page, so it reads the same on your computer and your phone.
 const RELEASES = [
+  { v: "2JNIv4", when: "Dec 9, 2026", title: "Tell me when it drops", notes: [
+    "Jarvis watches web pages for you now. Say \"tell me when the new Travis Scott drop is out\" or \"let me know when it's back in stock\": he finds the page, looks every 10 minutes for up to 30 days, and when it shows up you get a notification that opens the page.",
+    "Only new things count, and a fast free AI (Nemotron) decides whether one is what you're waiting for, so you don't hear about every banner or price change. \"What are you watching?\" lists them; \"stop watching Nike\" ends one.",
+    "Jarvis can run on a Raspberry Pi as an always-on hub: page watches and reminders move there, so they keep going and reach your phone while your PC is off. The setup is in the guide.",
+  ] },
   { v: "2JNIv3", when: "Dec 9, 2026", title: "Nemotron", notes: [
     "Nemotron, NVIDIA's own AI, is a model of its own now, in the model menu and in Settings › AI Models. It uses your NVIDIA key, so there's nothing new to set up: it's on already. It answers in a second or two and uses Jarvis's tools well, so it now takes everyday questions, and it backs up Claude for tasks and code.",
     "It tries Nemotron 3 Ultra first, then the faster 3.5 Super, Lightning and Bolt when one is busy. Pick one yourself on its page in Settings › AI Models.",

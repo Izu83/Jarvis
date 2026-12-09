@@ -625,6 +625,46 @@ Outlook, Yahoo and iCloud are detected from the address; for anything else set `
 Messages wait in `.brain/inbox.json` until the phone confirms them, so they arrive even if the app was closed (with
 a notification first).
 
+## Watching web pages
+
+"Tell me when the new Travis Scott drop is out", "let me know when it's back in stock", "tell me when they post the
+date": the `watch_page` tool (`jarvis/pagewatch.py`). Jarvis finds the page if you didn't give one (the shop's
+launch or new-arrivals page, the product page), reads it now as the baseline, then every 10 minutes (at least 2;
+"every 5 minutes" works) for 30 days. Only what's new counts: text lines, links and product names from the page's
+own data (`application/ld+json`, `__NEXT_DATA__`), not times like "3 min ago". A fast free AI (`quickai.py`:
+Nemotron with the NVIDIA key, else Groq) decides whether a new item is what you wait for and writes the line; with
+neither, every word has to be in one new line. A find is a phone notification that opens the page, and a message
+in the chat; it keeps watching for the next one unless you said "just once". A page that sends almost no text to a
+plain request (built by JavaScript) is read in a headless Chrome/Chromium for a moment. After about two hours of
+failed reads you get one warning. "What are you watching?" lists them (`list_watches`); "stop watching Nike" or
+"stop all" ends them (`stop_watching_page`). Saved in `.brain/pagewatch.json`.
+
+## The always-on hub (a Raspberry Pi)
+
+Your PC sleeps; a small Linux computer can stay on all the time for about 5 W. `python -m jarvis.hub`
+(`jarvis/hub.py`) runs the parts of Jarvis that are about waiting, with no Windows parts: page watches and
+reminders. You still talk to Jarvis on the PC or in the app; with a hub connected, the PC hands every new page
+watch and reminder to it, so they keep going (and reminders fire) when the PC is off. The hub sends the phone
+notification itself: the PC shares its Web Push keys and your phones with it, plus the NVIDIA and Groq keys for its
+quick judgements, and its own network card so the hub can wake it. When the PC is on, it asks the hub every minute
+what it announced and puts that in your chat. If the hub can't be reached, the PC keeps the job itself.
+
+They talk over your home network on port 8790 (`jarvis/hubclient.py` on the PC). Every message is AES-256-GCM
+sealed with a key only the two have (`HUB_KEY` in both `.env` files), carries the time (2 minutes at most) and an
+id that's refused a second time, so nobody else on the network can read, fake or replay one.
+
+Setting up a Raspberry Pi (Raspberry Pi OS 64-bit, on your network, with SSH or a keyboard):
+1. On the Pi: `curl -fsSL https://raw.githubusercontent.com/Izu83/Jarvis/main/pi/install.sh | bash`. It installs
+   git, Python and Chromium, puts Jarvis in `~/jarvis`, installs `pi/requirements.txt`, makes the `jarvis-hub`
+   service (starts with the Pi, restarts if it stops) and prints a line: the hub's addresses and its key.
+2. On the PC: `run.bat --hub`, paste that line (hidden), then restart Jarvis. `run.bat --hub` and `off`
+   disconnects. `~/jarvis/.venv/bin/python -m jarvis.hub --code` shows the line again.
+
+The hub updates itself from GitHub at about 4 in the morning and restarts when something changed; running the
+installer again updates it too. Its log is `~/jarvis/jarvis-hub.log` (`sudo systemctl status jarvis-hub`).
+Not on the hub yet: chatting with Jarvis while the PC is off (the app talks to the PC), and the morning briefing,
+email heads-ups and scheduled tasks, which still run on the PC.
+
 ## Settings (`config.json`)
 
 | Key | What it does |
@@ -662,6 +702,8 @@ a notification first).
 | `jarvis/nlu.py` | Free local parser for quick commands |
 | `jarvis/activity.py` | The saved log of every command and its steps (the phone's pills and Activity list) |
 | `jarvis/watchers.py` | Reminders and "tell me when…" watches |
+| `jarvis/pagewatch.py`, `quickai.py` | Watching web pages for what you wait for, and the fast free AI that judges a find |
+| `jarvis/hub.py`, `hubclient.py`, `pi/` | The always-on hub (Raspberry Pi): its server and installer, and the PC's side |
 | `jarvis/proactive.py` | Scheduled tasks, new-email heads-ups and when the morning briefing and evening recap go out |
 | `jarvis/briefing.py` | The morning briefing: weather, calendar (iCal), reminders, email, PC; the clock's place and weather |
 | `jarvis/recap.py`, `apptime.py` | The evening recap, and the minutes you spend in each app |

@@ -1,0 +1,7 @@
+# What the always-on hub (python -m jarvis.hub) needs: no Windows parts, so it installs on a Raspberry Pi.
+python-dotenv
+requests
+psutil
+cryptography
+pywebpush
+py-vapid

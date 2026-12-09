@@ -19,6 +19,9 @@ self.addEventListener("notificationclick", event => {
   event.notification.close();
   const url = event.notification.data?.url || "./";
   event.waitUntil((async () => {
+    // a page watch found something: open that page (the shop, the product), not the app
+    if (/^https?:/.test(url) && new URL(url).origin !== self.location.origin && self.clients.openWindow)
+      return self.clients.openWindow(url);
     const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const c of all) {
       if (!("focus" in c)) continue;

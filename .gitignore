@@ -6,6 +6,7 @@ pair-phone.svg
 __pycache__/
 *.pyc
 jarvis.log
+jarvis-hub.log
 config.json
 .brain/
 modes.json
